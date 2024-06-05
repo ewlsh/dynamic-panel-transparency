@@ -1,6 +1,7 @@
 /* exported init, enable, disable */
 
 import St from 'gi://St';
+import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import * as Util from './util.js';
 
@@ -13,7 +14,7 @@ import { Transitions } from './transitions.js';
 import { main } from './shell.js';
 import { setTimeout } from './timers.js';
 
-const SETTINGS_DELAY = 3000;
+const SETTINGS_DELAY = 500;
 
 export class DptExtension {
     constructor() {
@@ -145,19 +146,7 @@ export class DptExtension {
         settings.on('transition-speed', () => {
             main.panel.remove_style_class_name('dpt-panel-transition-duration');
 
-            let theme = St.ThemeContext.get_for_stage(global.stage).get_theme();
-
-            for (let i = theming.stylesheets.length - 1; i >= 0; i--) {
-                let stylesheet = theming.stylesheets[i];
-                if (
-                    stylesheet.indexOf('transitions') !== -1 &&
-                    stylesheet.endsWith('panel-transition-duration.dpt.css')
-                ) {
-                    theme.unload_stylesheet(Util.get_file(stylesheet));
-                    Util.remove_file(stylesheet);
-                    theming.stylesheets.splice(i, 1);
-                }
-            }
+            this._unloadAndRemoveStylesheet('transitions/panel-transition-duration');
 
             const id = (this.panel_transition_update_id = setTimeout(() => {
                 if (id !== this.panel_transition_update_id) {
@@ -178,19 +167,7 @@ export class DptExtension {
                     return;
                 }
 
-                let theme = St.ThemeContext.get_for_stage(global.stage).get_theme();
-
-                for (let i = theming.stylesheets.length - 1; i >= 0; i--) {
-                    let stylesheet = theming.stylesheets[i];
-                    if (
-                        stylesheet.indexOf('background') !== -1 &&
-                        stylesheet.indexOf('panel-') !== -1
-                    ) {
-                        theme.unload_stylesheet(Util.get_file(stylesheet));
-                        Util.remove_file(stylesheet);
-                        theming.stylesheets.splice(i, 1);
-                    }
-                }
+                this._unloadAndRemoveStylesheet('background/panel-custom');
 
                 theming.initialize_background_styles();
 
@@ -217,19 +194,7 @@ export class DptExtension {
                     return;
                 }
 
-                let theme = St.ThemeContext.get_for_stage(global.stage).get_theme();
-
-                for (let i = theming.stylesheets.length - 1; i >= 0; i--) {
-                    let stylesheet = theming.stylesheets[i];
-                    if (
-                        stylesheet.indexOf('background') !== -1 &&
-                        stylesheet.indexOf('panel-') !== -1
-                    ) {
-                        theme.unload_stylesheet(Util.get_file(stylesheet));
-                        Util.remove_file(stylesheet);
-                        theming.stylesheets.splice(i, 1);
-                    }
-                }
+                this._unloadAndRemoveStylesheet('background/panel-custom');
 
                 theming.initialize_background_styles();
 
@@ -243,39 +208,6 @@ export class DptExtension {
 
                     return;
                 }, SETTINGS_DELAY));
-
-                return;
-            }, SETTINGS_DELAY));
-        });
-
-        settings.on('panel-color', () => {
-            theming.remove_background_color();
-
-            let theme = St.ThemeContext.get_for_stage(global.stage).get_theme();
-
-            for (let i = theming.stylesheets.length - 1; i >= 0; i--) {
-                let stylesheet = theming.stylesheets[i];
-                if (
-                    stylesheet.indexOf('background') !== -1 &&
-                    stylesheet.indexOf('panel.dpt.css') !== -1
-                ) {
-                    theme.unload_stylesheet(Util.get_file(stylesheet));
-                    Util.remove_file(stylesheet);
-                    theming.stylesheets.splice(i, 1);
-                }
-            }
-
-            theming.register_background_color(settings.get_panel_color(), 'custom');
-
-            const id = (this.panel_color_update_id = setTimeout(() => {
-                if (id !== this.panel_color_update_id) {
-                    return;
-                }
-
-                /* Get Rid of the Panel's CSS Background */
-                theming.remove_background_color();
-
-                intellifader.forceSyncCheck();
 
                 return;
             }, SETTINGS_DELAY));
@@ -300,16 +232,8 @@ export class DptExtension {
         settings.on('text-shadow-position', () => {
             theming.remove_text_shadow();
 
-            let theme = St.ThemeContext.get_for_stage(global.stage).get_theme();
+            this._unloadAndRemoveStylesheet('foreground/panel-text-shadow');
 
-            for (let i = theming.stylesheets.length - 1; i >= 0; i--) {
-                let stylesheet = theming.stylesheets[i];
-                if (stylesheet.indexOf('shadow') !== -1 && stylesheet.indexOf('text') !== -1) {
-                    theme.unload_stylesheet(Util.get_file(stylesheet));
-                    Util.remove_file(stylesheet);
-                    theming.stylesheets.splice(i, 1);
-                }
-            }
             let text_shadow = theming.register_text_shadow(
                 settings.get_text_shadow_color(),
                 settings.get_text_shadow_position()
@@ -336,16 +260,8 @@ export class DptExtension {
         settings.on('icon-shadow-position', () => {
             theming.remove_icon_shadow();
 
-            let theme = St.ThemeContext.get_for_stage(global.stage).get_theme();
+            this._unloadAndRemoveStylesheet('foreground/panel-icon-shadow');
 
-            for (let i = theming.stylesheets.length - 1; i >= 0; i--) {
-                let stylesheet = theming.stylesheets[i];
-                if (stylesheet.indexOf('shadow') !== -1 && stylesheet.indexOf('icon') !== -1) {
-                    theme.unload_stylesheet(Util.get_file(stylesheet));
-                    Util.remove_file(stylesheet);
-                    theming.stylesheets.splice(i, 1);
-                }
-            }
             let icon_shadow = theming.register_icon_shadow(
                 settings.get_icon_shadow_color(),
                 settings.get_icon_shadow_position()
@@ -372,16 +288,8 @@ export class DptExtension {
         settings.on('icon-shadow-color', () => {
             theming.remove_icon_shadow();
 
-            let theme = St.ThemeContext.get_for_stage(global.stage).get_theme();
+            this._unloadAndRemoveStylesheet('foreground/panel-icon-shadow');
 
-            for (let i = theming.stylesheets.length - 1; i >= 0; i--) {
-                let stylesheet = theming.stylesheets[i];
-                if (stylesheet.indexOf('shadow') !== -1 && stylesheet.indexOf('icon') !== -1) {
-                    theme.unload_stylesheet(Util.get_file(stylesheet));
-                    Util.remove_file(stylesheet);
-                    theming.stylesheets.splice(i, 1);
-                }
-            }
             let icon_shadow = theming.register_icon_shadow(
                 settings.get_icon_shadow_color(),
                 settings.get_icon_shadow_position()
@@ -408,16 +316,8 @@ export class DptExtension {
         settings.on('text-shadow-color', () => {
             theming.remove_text_shadow();
 
-            let theme = St.ThemeContext.get_for_stage(global.stage).get_theme();
+            this._unloadAndRemoveStylesheet('foreground/panel-text-shadow');
 
-            for (let i = theming.stylesheets.length - 1; i >= 0; i--) {
-                let stylesheet = theming.stylesheets[i];
-                if (stylesheet.indexOf('shadow') !== -1 && stylesheet.indexOf('text') !== -1) {
-                    theme.unload_stylesheet(Util.get_file(stylesheet));
-                    Util.remove_file(stylesheet);
-                    theming.stylesheets.splice(i, 1);
-                }
-            }
             let text_shadow = theming.register_text_shadow(
                 settings.get_text_shadow_color(),
                 settings.get_text_shadow_position()
@@ -453,6 +353,93 @@ export class DptExtension {
                 theming.remove_text_color();
                 theming.remove_text_color('maximized');
             }
+            intellifader.forceSyncCheck();
         });
+
+        settings.on('text-color', () => {
+            main.panel.remove_style_class_name('dpt-panel-text-color');
+
+            this._unloadAndRemoveStylesheet('foreground/panel-text-color');
+
+            const id = (this.text_color_update_id = setTimeout(() => {
+                if (id !== this.text_color_update_id) {
+                    return;
+                }
+
+                theming.remove_background_color();
+                theming.register_text_color(settings.get_text_color());
+
+                intellifader.forceSyncCheck();
+
+                return;
+            }, SETTINGS_DELAY));
+        });
+
+        settings.on('maximized-text-color', () => {
+            main.panel.remove_style_class_name('dpt-panel-maximized-text-color');
+
+            this._unloadAndRemoveStylesheet('foreground/panel-maximized-text-color');
+
+            const id = (this.maximized_text_color_update_id = setTimeout(() => {
+                if (id !== this.maximized_text_color_update_id) {
+                    return;
+                }
+
+                theming.remove_maximized_background_color();
+                theming.register_text_color(settings.get_maximized_text_color(), 'maximized');
+
+                intellifader.forceSyncCheck();
+
+                return;
+            }, SETTINGS_DELAY));
+        });
+
+        settings.on('panel-color', () => {
+            main.panel.remove_style_class_name('dpt-panel-color');
+
+            this._unloadAndRemoveStylesheet('background/panel-custom');
+
+            const id = (this.panel_color_update_id = setTimeout(() => {
+                if (id !== this.panel_color_update_id) {
+                    return;
+                }
+
+                theming.remove_background_color();
+                theming.register_background_color(settings.get_panel_color(), 'custom');
+
+                intellifader.forceSyncCheck();
+
+                return;
+            }, SETTINGS_DELAY));
+        });
+
+        settings.on('enable-background-color', () => {
+            if (settings.enable_custom_background_color()) {
+                intellifader.forceSyncCheck();
+            } else {
+                theming.remove_background_color();
+            }
+        });
+
+        settings.on('enable-opacity', () => {
+            if (settings.enable_custom_opacity()) {
+                intellifader.forceSyncCheck();
+            } else {
+                theming.remove_opacity();
+            }
+        });
+    }
+
+    _unloadAndRemoveStylesheet(name) {
+        let theme = St.ThemeContext.get_for_stage(global.stage).get_theme();
+
+        for (let i = this.theming.stylesheets.length - 1; i >= 0; i--) {
+            let stylesheet = this.theming.stylesheets[i];
+            if (stylesheet.includes(name)) {
+                theme.unload_stylesheet(Util.get_file(stylesheet));
+                Util.remove_file(stylesheet);
+                this.theming.stylesheets.splice(i, 1);
+            }
+        }
     }
 }
