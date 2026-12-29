@@ -1,20 +1,13 @@
 // @ts-nocheck
 
-/* exported init, buildPrefsWidget */
+import GLib from 'gi://GLib';
+import Gdk from 'gi://Gdk';
+import Gtk from 'gi://Gtk';
 
-const GLib = imports.gi.GLib;
-const GObject = imports.gi.GObject;
-const Gdk = imports.gi.Gdk;
-const Gio = imports.gi.Gio;
-const Gtk = imports.gi.Gtk;
-
-const ExtensionUtils = imports.misc.extensionUtils;
-const Me = ExtensionUtils.getCurrentExtension();
-
-const Gettext = imports.gettext.domain('dynamic-panel-transparency');
-const _ = Gettext.gettext;
-
-const gtk30_ = imports.gettext.domain('gtk30').gettext;
+import {
+    ExtensionPreferences,
+    gettext as _,
+} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
 /**
  * Evaluates parameter 'value' and returns either 'value' or 'min'/'max' if 'value' is outside of the range.
@@ -86,25 +79,25 @@ const BLUR_RADIUS = 2;
 const WEBSITE_LABEL_BOTTOM_MARGIN = 50;
 const WEBSITE_LABEL_TOP_MARGIN = 20;
 
+/* Size of the preferences window. */
+const PREFS_WIDTH = 900;
+const PREFS_HEIGHT = 720;
+
 /* Color Scaling Factor (Byte to Decimal) */
 const SCALE_FACTOR = 255.9999999;
 
-function init() {
-    ExtensionUtils.initTranslations();
-}
-
 /* UI Setup */
-function buildPrefsWidget() {
+function buildPrefsWidget(extension) {
     /* Stores settings until the user applies them. */
 
     /* Get Settings */
-    let settings = ExtensionUtils.getSettings();
+    let settings = extension.getSettings();
     /* Create a UI Builder */
     let builder = new Gtk.Builder();
     /* Setup Translation */
-    builder.set_translation_domain(Me.metadata['gettext-domain']);
+    builder.set_translation_domain(extension.metadata['gettext-domain']);
     /* Get UI File */
-    builder.add_from_file(Me.path + '/prefs.ui');
+    builder.add_from_file(extension.path + '/prefs.ui');
 
     /* Main Widget (Grid) */
     let main_widget = builder.get_object('main_box');
@@ -552,7 +545,7 @@ function buildPrefsWidget() {
 
     let about_button = builder.get_object('about_button');
     let about_dialog = builder.get_object('about_dialog');
-    about_dialog.set_version('v' + Me.metadata['version']);
+    about_dialog.set_version('v' + extension.metadata['version']);
     about_button.connect('clicked', () => {
         about_dialog.set_transient_for(main_widget.get_root());
         about_dialog.set_modal(true);
@@ -560,4 +553,17 @@ function buildPrefsWidget() {
     });
 
     return main_widget;
+}
+
+export default class DynamicPanelTransparencyPreferences extends ExtensionPreferences {
+    async fillPreferencesWindow(window) {
+        /* The notebook is wider than the default window. */
+        window.set_default_size(PREFS_WIDTH, PREFS_HEIGHT);
+
+        await super.fillPreferencesWindow(window);
+    }
+
+    getPreferencesWidget() {
+        return buildPrefsWidget(this);
+    }
 }

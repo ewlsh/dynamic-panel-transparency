@@ -1,7 +1,6 @@
 import Gio from 'gi://Gio';
 
 import * as Util from './util.js';
-import { extensionUtils } from './shell.js';
 
 const GNOME_BACKGROUND_SCHEMA = 'org.gnome.desktop.wm.keybindings';
 const SETTINGS_SHOW_DESKTOP = 'show-desktop';
@@ -12,32 +11,10 @@ const SETTINGS_ENABLE_ANIMATIONS = 'enable-animations';
 /** @typedef {import('./theming.js').Color} Color */
 
 export class Settings {
-    constructor() {
-        this._settings = extensionUtils.getSettings();
-        this._background_settings = null;
-        this._interface_settings = null;
-
-        /* Setup background settings. */
-
-        try {
-            let schemaObj = extensionUtils.getSchemaObj(GNOME_BACKGROUND_SCHEMA, true);
-
-            if (schemaObj) {
-                this._background_settings = new Gio.Settings({
-                    settings_schema: schemaObj,
-                });
-            }
-        } catch (error) {} // eslint-disable-line
-
-        try {
-            let schemaObj = extensionUtils.getSchemaObj(GNOME_INTERFACE_SCHEMA, true);
-
-            if (schemaObj) {
-                this._interface_settings = new Gio.Settings({
-                    settings_schema: schemaObj,
-                });
-            }
-        } catch (error) {} // eslint-disable-line
+    constructor(shellExtension) {
+        this._settings = shellExtension.getSettings();
+        this._background_settings = new Gio.Settings({ schema_id: GNOME_BACKGROUND_SCHEMA });
+        this._interface_settings = new Gio.Settings({ schema_id: GNOME_INTERFACE_SCHEMA });
 
         this._keys = [];
         this._app_keys = {};
@@ -51,12 +28,13 @@ export class Settings {
             this._show_desktop =
                 this._background_settings.get_strv(SETTINGS_SHOW_DESKTOP).length > 0;
 
-            this.settingsBoundIds.push(
+            this.settingsBoundIds.push([
+                this._background_settings,
                 this._background_settings.connect('changed::' + SETTINGS_SHOW_DESKTOP, () => {
                     this._show_desktop =
                         this._background_settings.get_strv(SETTINGS_SHOW_DESKTOP).length > 0;
-                })
-            );
+                }),
+            ]);
         }
 
         if (this._interface_settings) {
@@ -64,13 +42,14 @@ export class Settings {
                 SETTINGS_ENABLE_ANIMATIONS
             );
 
-            this.settingsBoundIds.push(
+            this.settingsBoundIds.push([
+                this._interface_settings,
                 this._interface_settings.connect('changed::' + SETTINGS_ENABLE_ANIMATIONS, () => {
                     this._enable_animations = this._interface_settings.get_boolean(
                         SETTINGS_ENABLE_ANIMATIONS
                     );
-                })
-            );
+                }),
+            ]);
         }
 
         this.gs_show_desktop = function () {
@@ -85,16 +64,19 @@ export class Settings {
     cleanup() {
         this.settingsBoundIds = null;
         this._settings = null;
+        this._background_settings = null;
+        this._interface_settings = null;
     }
 
     unbind() {
-        for (let i = 0; i < this.settingsBoundIds.length; ++i) {
-            this._settings.disconnect(this.settingsBoundIds[i]);
+        for (const [settings, id] of this.settingsBoundIds) {
+            settings.disconnect(id);
         }
     }
 
     on(key, handler) {
-        this.settingsBoundIds.push(
+        this.settingsBoundIds.push([
+            this._settings,
             this._settings.connect('changed::' + key, function () {
                 // TODO: Find a better way to handle settings being changed right as the extension starts up.
                 try {
@@ -105,8 +87,8 @@ export class Settings {
                     );
                     log(error);
                 }
-            })
-        );
+            }),
+        ]);
     }
 
     get_transition_speed() {
