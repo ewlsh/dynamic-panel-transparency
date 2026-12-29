@@ -2,7 +2,7 @@ import St from 'gi://St';
 import GLib from 'gi://GLib';
 
 import * as Util from './util.js';
-import { extensionUtils, main } from './shell.js';
+import { main } from './shell.js';
 
 /* Scale factor for color conversion. */
 const SCALE_FACTOR = 255.9999999;
@@ -380,13 +380,11 @@ export class Theming {
      * @returns {string} Filename of the stylesheet.
      */
     apply_stylesheet_css(css, name) {
-        const Me = extensionUtils.getCurrentExtension();
-
         let file_name = GLib.build_filenamev([
             GLib.get_user_data_dir(),
             'gnome-shell',
             'extensions',
-            Me.uuid,
+            this.extension.uuid,
             'styles',
             name + '.dpt.css',
         ]);
@@ -399,6 +397,13 @@ export class Theming {
         }
 
         let theme = St.ThemeContext.get_for_stage(global.stage).get_theme();
+
+        /* The shell keeps using the old rules if a loaded stylesheet isn't unloaded first. */
+        const loaded = this.stylesheets.indexOf(file_name);
+        if (loaded !== -1) {
+            theme.unload_stylesheet(Util.get_file(file_name));
+            this.stylesheets.splice(loaded, 1);
+        }
 
         if (theme.load_stylesheet(Util.get_file(file_name))) {
             this.stylesheets.push(file_name);

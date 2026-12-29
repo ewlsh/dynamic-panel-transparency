@@ -6,9 +6,9 @@ import { main } from './shell.js';
  * Signal Connections
  * js/ui/overview.js/hidden: occurs after the overview is hidden
  * js/ui/overview.js/shown: occurs after the overview is open
- * MetaScreen/restacked: occurs when the window Z-ordering changes
- * window_group/actor-added: occurs when a window actor is added
- * window_group/actor-removed: occurs when a window actor is removed
+ * MetaDisplay/restacked: occurs when the window Z-ordering changes
+ * window_group/child-added: occurs when a window actor is added
+ * window_group/child-removed: occurs when a window actor is removed
  * wm/switch-workspace: occurs after a workspace is switched
  */
 
@@ -46,20 +46,14 @@ export class Events {
             (...args) => this._workspaceSwitched(...args)
         );
 
-        const screen = global.screen || global.display;
+        this._windowRestackedSig = global.display.connect_after('restacked', () =>
+            this._windowRestacked()
+        );
 
-        if (screen) {
-            this._windowRestackedSig = screen.connect_after('restacked', () =>
-                this._windowRestacked()
-            );
-        } else {
-            log("[Dynamic Panel Transparency] Error could not register 'restacked' event.");
-        }
-
-        this._windowActorAddedSig = global.window_group.connect('actor-added', (...args) =>
+        this._windowActorAddedSig = global.window_group.connect('child-added', (...args) =>
             this._windowActorAdded(...args)
         );
-        this._windowActorRemovedSig = global.window_group.connect('actor-removed', (...args) =>
+        this._windowActorRemovedSig = global.window_group.connect('child-removed', (...args) =>
             this._windowActorRemoved(...args)
         );
 
@@ -96,13 +90,7 @@ export class Events {
         this.disconnect(global.window_group, this._windowActorAddedSig);
         this.disconnect(global.window_group, this._windowActorRemovedSig);
 
-        const screen = global.screen || global.display;
-
-        if (screen) {
-            this.disconnect(screen, this._windowRestackedSig);
-        } else {
-            log("[Dynamic Panel Transparency] Error could not disconnect 'restacked' event.");
-        }
+        this.disconnect(global.display, this._windowRestackedSig);
 
         this.disconnect(this._wm_tracker, this._appFocusedSig);
 

@@ -1,39 +1,15 @@
-/** @typedef {import('./main.js').DptExtension} DptExtension */
+import { Extension } from 'resource:///org/gnome/shell/extensions/extension.js';
 
-/** @type {Promise<null | { new(): DptExtension }>} */
-let asyncInit;
+import { DptExtension } from './main.js';
 
-function init() {
-    asyncInit = import('./main.js')
-        .then(({ DptExtension }) => {
-            return DptExtension;
-        })
-        .catch((error) => {
-            logError(error);
-            log('[Dynamic Panel Transparency] Failed to load.');
+export default class DynamicPanelTransparencyExtension extends Extension {
+    enable() {
+        this._dpt = new DptExtension(this);
+        this._dpt.enable();
+    }
 
-            return null;
-        });
-}
-
-/** @type {DptExtension | null} */
-let extension = null;
-
-function enable() {
-    asyncInit
-        .then((DptExtension) => {
-            if (!DptExtension) return;
-
-            extension = new DptExtension();
-
-            extension.enable();
-        })
-        .catch((error) => {
-            logError(error);
-            log('[Dynamic Panel Transparency] Failed to enable.');
-        });
-}
-
-function disable() {
-    extension?.disable();
+    disable() {
+        this._dpt?.disable();
+        this._dpt = null;
+    }
 }

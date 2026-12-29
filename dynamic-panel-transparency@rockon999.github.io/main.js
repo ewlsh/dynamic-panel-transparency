@@ -1,5 +1,3 @@
-/* exported init, enable, disable */
-
 import St from 'gi://St';
 
 import * as Util from './util.js';
@@ -11,13 +9,17 @@ import { Theming } from './theming.js';
 import { Transitions } from './transitions.js';
 
 import { main } from './shell.js';
-import { setTimeout } from './timers.js';
+import { setTimeout, clearAllTimers } from './timers.js';
 
 const SETTINGS_DELAY = 3000;
 
 export class DptExtension {
-    constructor() {
-        this.settings = new Settings();
+    /**
+     * @param {import('resource:///org/gnome/shell/extensions/extension.js').Extension} shellExtension
+     */
+    constructor(shellExtension) {
+        this.uuid = shellExtension.uuid;
+        this.settings = new Settings(shellExtension);
 
         this.transitions = new Transitions(this);
         this.theming = new Theming(this);
@@ -43,6 +45,9 @@ export class DptExtension {
 
     disable() {
         const { settings, events, theming, transitions, intellifader } = this;
+        /* Drop pending timers, they would run against cleaned up objects. */
+        clearAllTimers();
+
         /* Do this first in case any of the upcoming methods fail. */
         this.unmodify_panel();
 
@@ -120,6 +125,7 @@ export class DptExtension {
         theming.reapply_panel_background_image();
 
         theming.remove_panel_transparency();
+        theming.cleanup_background_styles();
 
         /* Remove shadowing */
         if (theming.has_text_shadow()) {
@@ -257,7 +263,7 @@ export class DptExtension {
                 let stylesheet = theming.stylesheets[i];
                 if (
                     stylesheet.indexOf('background') !== -1 &&
-                    stylesheet.indexOf('panel.dpt.css') !== -1
+                    stylesheet.indexOf('panel-custom.dpt.css') !== -1
                 ) {
                     theme.unload_stylesheet(Util.get_file(stylesheet));
                     Util.remove_file(stylesheet);

@@ -1,9 +1,7 @@
 import GLib from 'gi://GLib';
 import Gio from 'gi://Gio';
+import Meta from 'gi://Meta';
 import { Config } from './shell.js';
-
-/* This import can't be a constant as it requires lazy initialization. */
-let Meta = null;
 
 /* Gnome Versioning */
 const MAJOR_VERSION = Number.parseInt(Config.PACKAGE_VERSION.split('.')[0], 10);
@@ -50,10 +48,6 @@ function clamp(value, min, max) {
  *
  */
 function is_valid(window) {
-    if (!Meta) {
-        Meta = imports.gi.Meta;
-    }
-
     let windowTypes = [
         Meta.WindowType.NORMAL,
         Meta.WindowType.DIALOG,
